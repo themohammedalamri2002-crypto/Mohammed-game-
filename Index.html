@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mohammed's Game</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle at top, #2b1055, #0b0914 70%);
+      color: #fff;
+      font-family: system-ui, sans-serif;
+      overflow: hidden;
+    }
+    .card { text-align: center; z-index: 2; padding: 2rem; }
+    button {
+      font-size: 1.4rem;
+      font-weight: 700;
+      padding: 1rem 2.4rem;
+      border: 0;
+      border-radius: 999px;
+      cursor: pointer;
+      color: #140924;
+      background: linear-gradient(135deg, #ffe259, #ffa751);
+      box-shadow: 0 0 30px rgba(255, 200, 80, 0.55);
+      transition: transform 0.15s ease;
+    }
+    button:hover { transform: scale(1.06); }
+    .confetti {
+      position: fixed;
+      top: -12px;
+      width: 10px;
+      height: 16px;
+      border-radius: 2px;
+      animation: fall linear forwards;
+      z-index: 1;
+    }
+    @keyframes fall {
+      to { transform: translateY(110vh) rotate(720deg); opacity: 0.9; }
+    }
+    #jumpscare {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #000;
+      z-index: 999;
+      align-items: center;
+      justify-content: center;
+    }
+    #jumpscare.active { display: flex; }
+    #jumpscare img {
+      width: 100vw;
+      height: 100vh;
+      object-fit: cover;
+      animation: shake 0.12s infinite;
+    }
+    @keyframes shake {
+      0% { transform: translate(0, 0) scale(1.05); }
+      25% { transform: translate(-14px, 10px) scale(1.1); }
+      50% { transform: translate(14px, -12px) scale(1.08); }
+      75% { transform: translate(-10px, -8px) scale(1.12); }
+      100% { transform: translate(10px, 10px) scale(1.06); }
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Party Time!</h1>
+    <button id="playBtn" type="button">Press to play Mohammed’s game</button>
+  </div>
+
+  <div id="jumpscare">
+    <img src="IMG_5979.jpeg" alt="" />
+  </div>
+
+  <script>
+    const btn = document.getElementById("playBtn");
+    const scare = document.getElementById("jumpscare");
+    const colors = ["#ff4d6d", "#ffd166", "#06d6a0", "#4cc9f0", "#f72585"];
+
+    function spawnConfetti() {
+      for (let i = 0; i < 80; i++) {
+        const piece = document.createElement("div");
+        piece.className = "confetti";
+        piece.style.left = Math.random() * 100 + "vw";
+        piece.style.background = colors[i % colors.length];
+        piece.style.animationDuration = (0.9 + Math.random() * 1.1) + "s";
+        document.body.appendChild(piece);
+      }
+    }
+
+    function playBang() {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const bufferSize = ctx.sampleRate * 0.45;
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.08));
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = buffer;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(900, ctx.currentTime);
+      filter.frequency.exponentialRampToValueAtTime(90, ctx.currentTime + 0.4);
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(1.0, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.45);
+
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      noise.start();
+    }
+
+    btn.addEventListener("click", () => {
+      spawnConfetti();
+      setTimeout(() => {
+        scare.classList.add("active");
+        playBang();
+      }, 450);
+    });
+  </script>
+</body>
+</html>
